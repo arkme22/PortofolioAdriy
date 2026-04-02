@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>A.I.DRIY</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #121212;
+      --muted: #70757a;
+      --line: #e0e0e0;
+      --ai-bubble: #ffffff;
+      --user-bubble: #f0f0f0;
+      --primary: #007bff;
+      --shadow-ai: 2px 2px 5px rgba(0,0,0,.1);
+      --shadow-user: 2px 2px 5px rgba(0,0,0,.15);
+      --radius: 10px;
+      --font: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow: hidden;
+    }
+    .app { height: 100vh; display: flex; flex-direction: column; }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+    .logo {
+      display: inline-flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: .4px;
+    }
+    .logo-mark {
+      width: 28px; height: 28px; border-radius: 8px; position: relative;
+      background: linear-gradient(135deg, #0f172a, #334155);
+      box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    }
+    .logo-mark::before, .logo-mark::after {
+      content: ""; position: absolute; background: #fff; border-radius: 2px;
+    }
+    .logo-mark::before { width: 14px; height: 3px; left: 7px; top: 12px; }
+    .logo-mark::after { width: 3px; height: 14px; left: 12px; top: 7px; }
+    .head-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 12px;
+      background: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+
+    .sidebar-overlay {
+      position: fixed; inset: 0; background: rgba(15,23,42,.36);
+      opacity: 0; pointer-events: none; transition: .24s ease; z-index: 30;
+    }
+    .sidebar-overlay.show { opacity: 1; pointer-events: auto; }
+    aside {
+      position: fixed; left: 0; top: 0; bottom: 0; width: min(86vw, 360px); background: #fff;
+      z-index: 31; transform: translateX(-104%); transition: .26s ease; border-right: 1px solid var(--line);
+      display: flex; flex-direction: column;
+    }
+    aside.open { transform: translateX(0); }
+    .side-top { padding: 12px; border-bottom: 1px solid var(--line); }
+    .btn-new {
+      width: 100%; border: 0; border-radius: 12px; padding: 12px;
+      background: var(--primary); color: #fff; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .search-wrap { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    .search-wrap input, .search-wrap select, .field input, .field select {
+      width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit;
+      margin-bottom: 8px;
+    }
+    .history-list {
+      flex: 1; overflow: auto; padding: 8px 10px 90px;
+    }
+    .history-item {
+      border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 8px; cursor: pointer;
+    }
+    .history-item .t { font-size: 13px; font-weight: 600; }
+    .history-item .s { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .side-actions {
+      position: sticky; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 10px;
+      display: grid; gap: 8px;
+    }
+    .line-btn { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #fff; text-align: left; }
+    .danger { border-color: #ef9a9a; color: #c62828; }
+
+    main { flex: 1; overflow: hidden; position: relative; }
+    .view { display: none; height: 100%; }
+    .view.active { display: flex; flex-direction: column; }
+
+    .messages {
+      flex: 1; overflow: auto; padding: 14px 12px 140px;
+      background: #fff;
+    }
+    .msg-wrap { margin-bottom: 10px; }
+    .msg {
+      max-width: 92%; border-radius: var(--radius); padding: 12px; line-height: 1.5; word-wrap: break-word;
+      font-size: 14px;
+    }
+    .msg.ai { background: var(--ai-bubble); box-shadow: var(--shadow-ai); }
+    .msg.user { background: var(--user-bubble); box-shadow: var(--shadow-user); margin-left: auto; }
+    .divider { height: 1px; background: var(--line); margin: 8px 0; }
+    .ai-tools {
+      margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .mini-btn {
+      font-size: 11px; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 9px;
+    }
+
+    .typing {
+      display: inline-flex; gap: 5px; align-items: center;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #909090; animation: blink 1s infinite; }
+    .dot:nth-child(2) { animation-delay: .18s; }
+    .dot:nth-child(3) { animation-delay: .35s; }
+    @keyframes blink { 0%,80%,100% { opacity: .3; transform: scale(.9); } 40% { opacity: 1; transform: scale(1);} }
+
+    .composer {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      border-top: 1px solid var(--line); background: #fff; padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    }
+    .suggestions { display: flex; gap: 8px; overflow: auto; margin-bottom: 8px; padding-bottom: 2px; }
+    .chip { white-space: nowrap; border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; font-size: 12px; }
+
+    .attach-preview { display: flex; gap: 8px; overflow: auto; margin-bottom: 8px; }
+    .thumb {
+      min-width: 64px; height: 64px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; position: relative;
+      background: #fafafa; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #666;
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+    .input-wrap {
+      position: relative; border: 1px solid var(--line); border-radius: 16px; background: #fff;
+      padding: 10px 104px 10px 44px;
+      box-shadow: 0 1px 6px rgba(0,0,0,.06);
+    }
+    textarea {
+      width: 100%; border: 0; outline: none; resize: none; min-height: 28px; max-height: 140px; font: inherit;
+    }
+    .inside-left, .inside-right {
+      position: absolute; top: 50%; transform: translateY(-50%); display: flex; gap: 8px; align-items: center;
+    }
+    .inside-left { left: 8px; }
+    .inside-right { right: 8px; }
+    .round {
+      width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .send-btn {
+      width: 34px; height: 34px; border: 0; border-radius: 10px; background: #111; color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .triangle { width: 0; height: 0; border-left: 8px solid #fff; border-top: 6px solid transparent; border-bottom: 6px solid transparent; margin-left: 2px; }
+    .square { width: 11px; height: 11px; background: #fff; }
+
+    .popup {
+      position: absolute; bottom: calc(100% + 8px); left: 8px; background: #fff; border: 1px solid var(--line);
+      border-radius: 12px; box-shadow: 0 10px 28px rgba(0,0,0,.12); min-width: 180px; display: none;
+      animation: fadeIn .2s ease;
+    }
+    .popup.show { display: block; }
+    .popup button {
+      width: 100%; border: 0; background: #fff; text-align: left; padding: 10px 12px; border-radius: 10px;
+    }
+    @keyframes fadeIn { from {opacity: 0; transform: translateY(6px);} to {opacity: 1; transform: translateY(0);} }
+
+    .page { flex: 1; overflow: auto; padding: 14px 12px 110px; }
+    .card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+    .card h3 { margin: 0 0 10px; font-size: 15px; }
+    .save-btn { border: 0; background: var(--primary); color: #fff; border-radius: 10px; padding: 10px 12px; }
+
+    .confirm-layer {
+      position: fixed; inset: 0; background: rgba(0,0,0,.38); display: none; align-items: center; justify-content: center;
+      z-index: 60; padding: 20px;
+    }
+    .confirm-layer.show { display: flex; }
+    .confirm-box {
+      width: min(92vw, 360px); background: #fff; border-radius: 16px; padding: 14px; box-shadow: 0 20px 40px rgba(0,0,0,.2);
+    }
+    .confirm-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+
+    @media (min-width: 900px) {
+      .app { max-width: 760px; margin: 0 auto; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <button class="icon-btn" id="menuBtn" aria-label="menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="#111" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="logo">
+        <span class="logo-mark"></span>
+        <span>A.I.DRIY</span>
+      </div>
+      <div class="head-actions">
+        <button class="icon-btn" id="topNewChat" aria-label="chat baru">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M21 12c0 4.418-3.806 8-8.5 8-.943 0-1.85-.145-2.694-.412L4 21l1.542-4.36A7.56 7.56 0 0 1 4 12c0-4.418 3.806-8 8.5-8S21 7.582 21 12Z" stroke="#111" stroke-width="1.8"/><path d="M12.5 9v6M9.5 12h6" stroke="#111" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="sidebar-overlay" id="overlay"></div>
+    <aside id="sidebar">
+      <div class="side-top"><button class="btn-new" id="newChatSide">＋ Chat Baru</button></div>
+      <div class="search-wrap">
+        <input id="searchKeyword" placeholder="Cari kata kunci..." />
+        <input id="searchDate" type="date" />
+        <select id="searchSender">
+          <option value="all">Semua pengirim</option>
+          <option value="user">User</option>
+          <option value="ai">AI</option>
+        </select>
+      </div>
+      <div class="history-list" id="historyList"></div>
+      <div class="side-actions">
+        <button class="line-btn" id="toSettings">⚙️ Pengaturan</button>
+        <button class="line-btn" id="toProfile">👤 Profil Pengguna</button>
+        <button class="line-btn" id="toActivity">🕓 Riwayat Aktivitas</button>
+        <button class="line-btn danger" id="clearHistory">🗑️ Hapus Riwayat Chat</button>
+      </div>
+    </aside>
+
+    <main>
+      <section class="view active" id="chatView">
+        <div class="messages" id="messages"></div>
+        <div class="composer">
+          <div class="suggestions" id="suggestions"></div>
+          <div class="attach-preview" id="attachPreview"></div>
+          <div class="input-wrap">
+            <div class="inside-left">
+              <button class="round" id="attachBtn">📎</button>
+              <div class="popup" id="attachPopup">
+                <button id="uploadFileBtn">📁 Upload File</button>
+                <button id="uploadImageBtn">🖼️ Upload Gambar</button>
+                <button id="openCameraBtn">📷 Buka Kamera</button>
+              </div>
+            </div>
+            <textarea id="prompt" rows="1" placeholder="Ketik pesan..."></textarea>
+            <div class="inside-right">
+              <button class="round" id="micBtn">🎙️</button>
+              <button class="send-btn" id="sendBtn"><span class="triangle" id="sendIcon"></span></button>
+            </div>
+          </div>
+          <input type="file" id="fileInput" hidden>
+          <input type="file" id="imageInput" accept="image/*" hidden>
+          <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+        </div>
+      </section>
+
+      <section class="view" id="settingsView">
+        <div class="page">
+          <div class="card">
+            <h3>API OpenAI</h3>
+            <div class="field">
+              <input id="apiKey" placeholder="Masukkan API Key" type="password" />
+              <select id="modelSelect">
+                <option value="gpt-4o-mini">gpt-4o-mini</option>
+                <option value="gpt-4o">gpt-4o</option>
+                <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+                <option value="gpt-3.5-turbo">gpt-3.5-turbo</option>
+              </select>
+              <button class="save-btn" id="saveApi">Simpan</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Fitur Kustomisasi</h3>
+            <div class="field">
+              <input id="themePrimary" type="color" value="#007bff" />
+              <input id="themeUser" type="color" value="#f0f0f0" />
+              <input id="themeAi" type="color" value="#ffffff" />
+              <select id="fontPick">
+                <option value="Inter, system-ui, sans-serif">Inter</option>
+                <option value="'Poppins', sans-serif">Poppins</option>
+                <option value="'Open Sans', sans-serif">Open Sans</option>
+              </select>
+              <button class="save-btn" id="saveTheme">Simpan Tema</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Pengaturan Notifikasi Kustom</h3>
+            <div class="field">
+              <select id="notifType">
+                <option value="all">Semua Notifikasi</option>
+                <option value="new-message">Hanya Pesan Baru</option>
+                <option value="none">Nonaktif</option>
+              </select>
+              <button class="save-btn" id="saveNotif">Simpan Notifikasi</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="profileView">
+        <div class="page">
+          <div class="card">
+            <h3>Profil Pengguna</h3>
+            <div class="field">
+              <input id="profileName" placeholder="Nama" />
+              <input id="profileEmail" placeholder="Email" type="email" />
+              <input id="profilePhoto" type="file" accept="image/*" />
+              <div id="profilePreview" class="thumb" style="width:80px;height:80px;"></div>
+              <button class="save-btn" id="saveProfile">Simpan Profil</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="activityView">
+        <div class="page">
+          <div class="card">
+            <h3>Riwayat Aktivitas</h3>
+            <div id="activityList"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="confirm-layer" id="confirmLayer">
+    <div class="confirm-box">
+      <div id="confirmText">Apakah Anda yakin?</div>
+      <div class="confirm-actions">
+        <button class="line-btn" id="confirmNo">Batal</button>
+        <button class="save-btn" id="confirmYes">Ya, lanjut</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+    set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
+  };
+
+  const state = {
+    chats: store.get('aidriy_chats', []),
+    activeChatId: store.get('aidriy_active_chat', null),
+    settings: store.get('aidriy_settings', {
+      apiKey: '', model: 'gpt-4o-mini', primary: '#007bff', userBubble: '#f0f0f0', aiBubble: '#ffffff',
+      font: 'Inter, system-ui, sans-serif', notif: 'all'
+    }),
+    profile: store.get('aidriy_profile', { name: '', email: '', photo: '' }),
+    activity: store.get('aidriy_activity', []),
+    attachments: [],
+    pendingConfirm: null,
+    generating: false
+  };
+
+  const viewIds = ['chatView', 'settingsView', 'profileView', 'activityView'];
+  function switchView(id) {
+    viewIds.forEach(v => $(v).classList.toggle('active', v === id));
+    closeSidebar();
+  }
+
+  function saveAll() {
+    store.set('aidriy_chats', state.chats);
+    store.set('aidriy_active_chat', state.activeChatId);
+    store.set('aidriy_settings', state.settings);
+    store.set('aidriy_profile', state.profile);
+    store.set('aidriy_activity', state.activity.slice(-500));
+  }
+
+  function logActivity(action, detail='') {
+    state.activity.unshift({ ts: Date.now(), action, detail });
+    saveAll();
+    renderActivity();
+  }
+
+  function makeChat(title='Chat Baru') {
+    const id = 'c_' + Math.random().toString(36).slice(2, 10);
+    const chat = { id, title, createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
+    state.chats.unshift(chat);
+    state.activeChatId = id;
+    saveAll();
+    renderHistory();
+    renderMessages();
+    logActivity('new_chat', title);
+  }
+
+  function activeChat() {
+    return state.chats.find(c => c.id === state.activeChatId);
+  }
+
+  function ensureChat() {
+    if (!state.activeChatId || !activeChat()) makeChat('Percakapan Baru');
+  }
+
+  function openSidebar() {
+    $('sidebar').classList.add('open'); $('overlay').classList.add('show');
+  }
+  function closeSidebar() {
+    $('sidebar').classList.remove('open'); $('overlay').classList.remove('show');
+  }
+
+  function openConfirm(text, onYes) {
+    state.pendingConfirm = onYes;
+    $('confirmText').textContent = text;
+    $('confirmLayer').classList.add('show');
+  }
+  function closeConfirm() {
+    state.pendingConfirm = null;
+    $('confirmLayer').classList.remove('show');
+  }
+
+  function fmtDate(ts) {
+    const d = new Date(ts);
+    return d.toLocaleString('id-ID', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  }
+
+  function stripMd(s='') {
+    return s.replace(/[#*_`>\-\[\]\(\)]/g,'').trim();
+  }
+
+  function renderHistory() {
+    const list = $('historyList');
+    const kw = $('searchKeyword').value.toLowerCase();
+    const date = $('searchDate').value;
+    const sender = $('searchSender').value;
+
+    const filtered = state.chats.filter(c => {
+      const day = new Date(c.updatedAt).toISOString().slice(0,10);
+      const byDate = !date || day === date;
+      const byKeyword = !kw || c.messages.some(m => m.content.toLowerCase().includes(kw));
+      const bySender = sender === 'all' || c.messages.some(m => m.role === sender);
+      return byDate && byKeyword && bySender;
+    });
+
+    list.innerHTML = filtered.map(c => {
+      const last = c.messages.slice(-2).map(m => `${m.role==='user'?'U':'AI'}: ${stripMd(m.content).slice(0,40)}`).join(' · ');
+      return `<div class="history-item" data-id="${c.id}"><div class="t">${c.title || 'Chat'}</div><div class="s">${fmtDate(c.updatedAt)}<br>${last || 'Belum ada pesan'}</div></div>`;
+    }).join('');
+
+    [...list.querySelectorAll('.history-item')].forEach(el => {
+      el.onclick = () => { state.activeChatId = el.dataset.id; saveAll(); renderMessages(); closeSidebar(); };
+    });
+  }
+
+  function mdToHtml(md='') {
+    let s = md
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/```([\s\S]*?)```/g, '<pre><code>$1</code></pre>')
+      .replace(/^### (.*)$/gm, '<h3>$1</h3>')
+      .replace(/^## (.*)$/gm, '<h2>$1</h2>')
+      .replace(/^# (.*)$/gm, '<h1>$1</h1>')
+      .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+      .replace(/\*(.*?)\*/g, '<i>$1</i>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\[(.*?)\]\((https?:\/\/[^\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+
+    s = s.replace(/^(?:- |\* )(.*(?:\n(?:- |\* ).*)*)/gm, (m) => {
+      const items = m.split('\n').map(x => `<li>${x.replace(/^(- |\* )/, '')}</li>`).join('');
+      return `<ul>${items}</ul>`;
+    });
+
+    return s.split(/\n\n+/).map(block => /<(h\d|ul|pre)/.test(block) ? block : `<p>${block.replace(/\n/g,'<br>')}</p>`).join('');
+  }
+
+  function aiTools(msgId, idx) {
+    return `<div class="ai-tools">
+      <button class="mini-btn" data-act="copy" data-mid="${msgId}">Salin</button>
+      <button class="mini-btn" data-act="regen" data-idx="${idx}">Regenerate</button>
+      <button class="mini-btn" data-act="share" data-mid="${msgId}">Share</button>
+      <button class="mini-btn" data-act="like" data-mid="${msgId}">Like</button>
+      <button class="mini-btn" data-act="unlike" data-mid="${msgId}">Unlike</button>
+    </div>`;
+  }
+
+  function renderMessages() {
+    ensureChat();
+    const chat = activeChat();
+    const container = $('messages');
+    container.innerHTML = chat.messages.map((m, i) => {
+      const html = m.role === 'ai' ? mdToHtml(m.content) : mdToHtml(m.content);
+      const tools = m.role === 'ai' ? aiTools(m.id, i) : '';
+      return `<div class="msg-wrap"><div class="msg ${m.role}">${html}</div>${tools}<div class="divider"></div></div>`;
+    }).join('');
+
+    container.querySelectorAll('.mini-btn').forEach(btn => {
+      btn.onclick = async () => {
+        const act = btn.dataset.act;
+        const mid = btn.dataset.mid;
+        if (act === 'copy') {
+          const m = chat.messages.find(x => x.id === mid);
+          if (m) await navigator.clipboard.writeText(m.content);
+          logActivity('copy_ai', mid);
+        }
+        if (act === 'share') {
+          const m = chat.messages.find(x => x.id === mid);
+          if (!m) return;
+          if (navigator.share) {
+            try { await navigator.share({ title: 'A.I.DRIY Chat', text: m.content }); } catch {}
+          } else {
+            await navigator.clipboard.writeText(m.content);
+          }
+          logActivity('share_ai', mid);
+        }
+        if (act === 'like' || act === 'unlike') {
+          const m = chat.messages.find(x => x.id === mid);
+          if (m) { m.feedback = act; saveAll(); }
+          logActivity(act + '_ai', mid);
+        }
+        if (act === 'regen') {
+          const idx = Number(btn.dataset.idx);
+          const prevUser = [...chat.messages.slice(0, idx)].reverse().find(x => x.role === 'user');
+          if (prevUser) {
+            await generateAI(prevUser.content, true);
+            logActivity('regenerate', prevUser.id);
+          }
+        }
+      };
+    });
+
+    container.scrollTop = container.scrollHeight;
+    renderSuggestions();
+  }
+
+  function renderTyping() {
+    const container = $('messages');
+    const wrap = document.createElement('div');
+    wrap.className = 'msg-wrap';
+    wrap.id = 'typingWrap';
+    wrap.innerHTML = `<div class="msg ai"><span class="typing"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span></div><div class="divider"></div>`;
+    container.appendChild(wrap);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function removeTyping() {
+    const el = $('typingWrap'); if (el) el.remove();
+  }
+
+  function setGenerating(g) {
+    state.generating = g;
+    const icon = $('sendIcon');
+    icon.className = g ? 'square' : 'triangle';
+  }
+
+  function pushMsg(role, content, meta={}) {
+    const chat = activeChat();
+    const msg = { id: 'm_'+Math.random().toString(36).slice(2,10), role, content, ts: Date.now(), ...meta };
+    chat.messages.push(msg);
+    chat.updatedAt = Date.now();
+    if (role === 'user' && chat.messages.length === 1) chat.title = stripMd(content).slice(0, 34) || 'Percakapan';
+    saveAll();
+    return msg;
+  }
+
+  function suggestedPrompts() {
+    const words = {};
+    const source = state.chats.flatMap(c => c.messages.filter(m => m.role==='user').slice(-8).map(m => m.content.toLowerCase()));
+    source.join(' ').split(/[^a-zA-Z0-9\u00C0-\u024F_]+/).forEach(w => {
+      if (w.length > 3) words[w] = (words[w] || 0) + 1;
+    });
+    const top = Object.entries(words).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([w]) => w);
+    const base = ['Ringkas chat ini', 'Buat to-do dari diskusi', 'Jelaskan lebih sederhana'];
+    return [...new Set([...top.map(w => `Bahas ${w} lebih lanjut`), ...base])].slice(0,6);
+  }
+
+  function renderSuggestions() {
+    const wrap = $('suggestions');
+    const items = suggestedPrompts();
+    wrap.innerHTML = items.map(t => `<button class="chip">${t}</button>`).join('');
+    [...wrap.querySelectorAll('.chip')].forEach(ch => ch.onclick = () => { $('prompt').value = ch.textContent; autoResize(); });
+  }
+
+  async function generateAI(userText, isRegen=false) {
+    if (state.generating) return;
+    ensureChat();
+
+    if (!isRegen) {
+      pushMsg('user', userText, { attachments: state.attachments });
+      state.attachments = [];
+      renderAttachments();
+      renderMessages();
+    }
+
+    const apiKey = state.settings.apiKey.trim();
+    if (!apiKey) {
+      pushMsg('ai', 'API key belum diisi. Buka menu Pengaturan untuk menyimpan API key terlebih dahulu.');
+      renderMessages();
+      return;
+    }
+
+    setGenerating(true);
+    renderTyping();
+
+    const chat = activeChat();
+    const promptGuide = `Panduan gaya respon: sesuaikan nada konteks, gunakan maksimal 2 emoji jika relevan, format rapi dengan poin/angka bila perlu, tutup positif.`;
+    const messages = [
+      { role: 'system', content: promptGuide },
+      ...chat.messages.filter(m => m.role==='user' || m.role==='ai').map(m => ({ role: m.role === 'ai' ? 'assistant' : 'user', content: m.content }))
+    ];
+
+    try {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: state.settings.model,
+          messages,
+          temperature: 0.7
+        })
+      });
+
+      const data = await res.json();
+      removeTyping();
+      if (!res.ok) throw new Error(data.error?.message || 'Gagal memproses permintaan.');
+      const aiText = data.choices?.[0]?.message?.content || 'Tidak ada respons.';
+      pushMsg('ai', aiText);
+      logActivity('ai_response', state.settings.model);
+      renderMessages();
+    } catch (e) {
+      removeTyping();
+      pushMsg('ai', `Terjadi error: ${e.message}`);
+      renderMessages();
+    } finally {
+      setGenerating(false);
+      saveAll();
+    }
+  }
+
+  function autoResize() {
+    const t = $('prompt');
+    t.style.height = 'auto';
+    t.style.height = Math.min(140, t.scrollHeight) + 'px';
+  }
+
+  function renderAttachments() {
+    $('attachPreview').innerHTML = state.attachments.map((a, i) => {
+      if (a.type.startsWith('image/')) {
+        return `<div class="thumb" data-rm="${i}"><img src="${a.data}" alt="img"></div>`;
+      }
+      return `<div class="thumb" data-rm="${i}">${a.name.slice(0,12)}</div>`;
+    }).join('');
+    [...$('attachPreview').querySelectorAll('.thumb')].forEach(t => t.onclick = () => {
+      state.attachments.splice(Number(t.dataset.rm), 1); renderAttachments();
+    });
+  }
+
+  function fileToData(file) {
+    return new Promise((resolve) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.readAsDataURL(file);
+    });
+  }
+
+  function applyTheme() {
+    document.documentElement.style.setProperty('--primary', state.settings.primary);
+    document.documentElement.style.setProperty('--user-bubble', state.settings.userBubble);
+    document.documentElement.style.setProperty('--ai-bubble', state.settings.aiBubble);
+    document.documentElement.style.setProperty('--font', state.settings.font);
+  }
+
+  function renderActivity() {
+    $('activityList').innerHTML = state.activity.slice(0, 200).map(a =>
+      `<div class="history-item"><div class="t">${a.action}</div><div class="s">${fmtDate(a.ts)}${a.detail ? ' · ' + a.detail : ''}</div></div>`
+    ).join('') || '<div class="s">Belum ada aktivitas.</div>';
+  }
+
+  function loadSettingsUI() {
+    $('apiKey').value = state.settings.apiKey;
+    $('modelSelect').value = state.settings.model;
+    $('themePrimary').value = state.settings.primary;
+    $('themeUser').value = state.settings.userBubble;
+    $('themeAi').value = state.settings.aiBubble;
+    $('fontPick').value = state.settings.font;
+    $('notifType').value = state.settings.notif;
+  }
+
+  function loadProfileUI() {
+    $('profileName').value = state.profile.name;
+    $('profileEmail').value = state.profile.email;
+    $('profilePreview').innerHTML = state.profile.photo ? `<img src="${state.profile.photo}"/>` : 'No Photo';
+  }
+
+  $('menuBtn').onclick = openSidebar;
+  $('overlay').onclick = closeSidebar;
+  $('newChatSide').onclick = () => openConfirm('Mulai chat baru? Percakapan saat ini tetap tersimpan.', () => makeChat('Chat Baru'));
+  $('topNewChat').onclick = () => openConfirm('Buat chat baru sekarang?', () => makeChat('Chat Baru'));
+  $('clearHistory').onclick = () => openConfirm('Hapus semua riwayat chat?', () => {
+    state.chats = []; state.activeChatId = null; makeChat('Chat Baru'); logActivity('clear_history');
+  });
+
+  $('confirmNo').onclick = closeConfirm;
+  $('confirmYes').onclick = () => { const f = state.pendingConfirm; closeConfirm(); if (typeof f === 'function') f(); };
+
+  $('toSettings').onclick = () => switchView('settingsView');
+  $('toProfile').onclick = () => switchView('profileView');
+  $('toActivity').onclick = () => { switchView('activityView'); renderActivity(); };
+
+  ['searchKeyword','searchDate','searchSender'].forEach(id => $(id).oninput = renderHistory);
+
+  $('prompt').addEventListener('input', autoResize);
+  $('sendBtn').onclick = async () => {
+    const text = $('prompt').value.trim();
+    if (!text || state.generating) return;
+    $('prompt').value = ''; autoResize();
+    await generateAI(text, false);
+    logActivity('send_message', text.slice(0, 40));
+  };
+
+  $('attachBtn').onclick = (e) => {
+    e.stopPropagation();
+    $('attachPopup').classList.toggle('show');
+  };
+  document.addEventListener('click', (e) => {
+    if (!$('attachPopup').contains(e.target) && e.target !== $('attachBtn')) $('attachPopup').classList.remove('show');
+  });
+
+  $('uploadFileBtn').onclick = () => $('fileInput').click();
+  $('uploadImageBtn').onclick = () => $('imageInput').click();
+  $('openCameraBtn').onclick = () => $('cameraInput').click();
+
+  $('fileInput').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const data = await fileToData(f);
+    state.attachments.push({ name: f.name, type: f.type || 'application/octet-stream', data });
+    renderAttachments(); logActivity('upload_file', f.name);
+    e.target.value = '';
+  };
+  $('imageInput').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const data = await fileToData(f);
+    state.attachments.push({ name: f.name, type: f.type || 'image/*', data });
+    renderAttachments(); logActivity('upload_image', f.name);
+    e.target.value = '';
+  };
+  $('cameraInput').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const data = await fileToData(f);
+    state.attachments.push({ name: f.name, type: f.type || 'image/*', data });
+    renderAttachments(); logActivity('camera_capture', f.name);
+    e.target.value = '';
+  };
+
+  $('micBtn').onclick = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { pushMsg('ai', 'Fitur microphone belum didukung browser ini.'); renderMessages(); return; }
+    const rec = new SR();
+    rec.lang = 'id-ID'; rec.interimResults = true;
+    let txt = '';
+    rec.onresult = (ev) => {
+      txt = Array.from(ev.results).map(r => r[0].transcript).join(' ');
+      $('prompt').value = txt; autoResize();
+    };
+    rec.onend = () => { logActivity('mic_input', txt.slice(0,40)); };
+    rec.start();
+  };
+
+  $('saveApi').onclick = () => {
+    state.settings.apiKey = $('apiKey').value.trim();
+    state.settings.model = $('modelSelect').value;
+    saveAll();
+    logActivity('save_api_setting', state.settings.model);
+    switchView('chatView');
+  };
+  $('saveTheme').onclick = () => {
+    state.settings.primary = $('themePrimary').value;
+    state.settings.userBubble = $('themeUser').value;
+    state.settings.aiBubble = $('themeAi').value;
+    state.settings.font = $('fontPick').value;
+    applyTheme(); saveAll(); logActivity('save_theme'); switchView('chatView');
+  };
+  $('saveNotif').onclick = () => {
+    state.settings.notif = $('notifType').value;
+    saveAll(); logActivity('save_notification', state.settings.notif); switchView('chatView');
+  };
+
+  $('saveProfile').onclick = () => {
+    state.profile.name = $('profileName').value.trim();
+    state.profile.email = $('profileEmail').value.trim();
+    saveAll(); logActivity('save_profile', state.profile.name || 'user'); switchView('chatView');
+  };
+  $('profilePhoto').onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    state.profile.photo = await fileToData(f);
+    loadProfileUI(); saveAll(); logActivity('profile_photo', f.name);
+  };
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeSidebar(); closeConfirm(); $('attachPopup').classList.remove('show'); }
+  });
+
+  // init
+  applyTheme();
+  loadSettingsUI();
+  loadProfileUI();
+  if (!state.chats.length) makeChat('Selamat Datang');
+  renderHistory();
+  renderMessages();
+  renderAttachments();
+  renderActivity();
+})();
+</script>
+</body>
+</html>
